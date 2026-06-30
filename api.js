@@ -120,9 +120,25 @@ function parseGeocodeResponse(data) {
 }
 
 /**
+ * Create an owner record. Returns the created owner object (with .id).
+ */
+async function createOwner(name, phone, email) {
+  const payload = {
+    name: name || 'Owner',
+    phone: phone || '+919999999999',
+    email: email || undefined,
+  };
+  // remove email key entirely if absent — backend may reject null
+  if (!payload.email) delete payload.email;
+
+  const res = await http.post('/api/v1/admin/owners', payload);
+  return res.data?.data ?? res.data;
+}
+
+/**
  * Create a venue. Returns the created venue object (with .id).
  */
-async function createVenue(venueRow, location) {
+async function createVenue(venueRow, location, ownerId) {
   const payload = {
     name: `${config.PREFIX}-${venueRow.name}`,
     addressLine: location.formattedAddress || venueRow.place || venueRow.name,
@@ -133,11 +149,8 @@ async function createVenue(venueRow, location) {
     pincode: String(location.pincode || ""),
     latitude: location.latitude,
     longitude: location.longitude,
-    // location: {
-    //   type: "Point",
-    //   coordinates: [location.longitude, location.latitude],
-    // },
     images: [],
+    ...(ownerId ? { ownerId } : {}),
   };
 
   console.log("🚀 ~ createVenue ~ payload:", payload);
@@ -171,4 +184,4 @@ async function createBulkSlots(courtId, slots) {
   return res.data;
 }
 
-module.exports = { resolveLocation, createVenue, createCourt, createBulkSlots };
+module.exports = { resolveLocation, createOwner, createVenue, createCourt, createBulkSlots };

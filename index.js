@@ -3,7 +3,7 @@ const fse = require('fs-extra');
 const config = require('./config');
 const { logger, stats } = require('./logger');
 const { readVenues } = require('./excel');
-const { resolveLocation, createVenue, createCourt, createBulkSlots } = require('./api');
+const { resolveLocation, createOwner, createVenue, createCourt, createBulkSlots } = require('./api');
 const { generateSlots } = require('./slotGenerator');
 
 const DRY_RUN = process.argv.includes('--dry-run');
@@ -34,9 +34,19 @@ async function migrateVenue(venue) {
     return;
   }
 
-  // ── Step 2: Create venue ────────────────────────────────────────────────
+  // ── Step 2: Create owner ────────────────────────────────────────────────
+  logger.progress(`[${venue.srNo}] Creating owner "${venue.ownerName || 'Unknown'}"...`);
+  const owner = await createOwner(venue.ownerName, venue.ownerPhone, venue.ownerEmail);
+  const ownerId = owner?.id;
+  if (ownerId) {
+    logger.success(`[${venue.srNo}] Owner created → ${ownerId}`);
+  } else {
+    logger.warn(`[${venue.srNo}] Owner creation returned no ID — venue will have no owner`);
+  }
+
+  // ── Step 3: Create venue ────────────────────────────────────────────────
   logger.progress(`[${venue.srNo}] Creating venue...`);
-  const createdVenue = await createVenue(venue, location);
+  const createdVenue = await createVenue(venue, location, ownerId);
   const venueId = createdVenue?.id;
 
   if (!venueId) {

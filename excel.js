@@ -1,6 +1,6 @@
 const XLSX = require('xlsx');
 const path = require('path');
-const { cell, parseCourtCount } = require('./utils');
+const { cell, parseCourtCount, normalizePhone, normalizeOwnerName } = require('./utils');
 const config = require('./config');
 
 // Column indices in "Vendor List" sheet (0-based)
@@ -73,11 +73,14 @@ function readVenues() {
 
     venues.push({
       srNo,
-      rowIndex: i + 1, // 1-based for human-readable logging
+      rowIndex: i + 1,
       name,
       place,
-      gmapsSearch: gmaps, // venue name used to search on Maps
+      gmapsSearch: gmaps,
       courtCount,
+      ownerName: normalizeOwnerName(r[COL.OWNER]),
+      ownerPhone: normalizePhone(r[COL.PHONE]),
+      ownerEmail: cell(r[COL.EMAIL]),
       // raw for debugging
       rawBP: cell(r[COL.BP]),
       rawCricketBox: cell(r[COL.CRICKET_BOX]),

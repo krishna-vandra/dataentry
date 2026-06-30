@@ -59,4 +59,30 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
-module.exports = { extractCoordsFromUrl, parseCourtCount, cell, pad2 };
+/**
+ * Normalize a raw phone string to E.164 (+91XXXXXXXXXX).
+ * Handles multiple numbers separated by / or ,  — takes the first one.
+ */
+function normalizePhone(raw) {
+  if (!raw) return null;
+  const first = String(raw).split(/[/,&\n]/)[0].trim();
+  // already has +91 prefix — return as-is (strip spaces only)
+  if (first.startsWith('+91')) return '+91' + first.slice(3).replace(/\D/g, '');
+  const digits = first.replace(/\D/g, '');
+  if (!digits || digits.length < 7) return null;
+  if (digits.length === 10) return `+91${digits}`;
+  if (digits.length === 11 && digits.startsWith('0')) return `+91${digits.slice(1)}`;
+  if (digits.length === 12 && digits.startsWith('91')) return `+91${digits.slice(2)}`;
+  return `+91${digits.slice(-10)}`;
+}
+
+/**
+ * Take the first name when owner field contains "Name1 / Name2".
+ */
+function normalizeOwnerName(raw) {
+  if (!raw) return null;
+  const first = String(raw).split(/[/,]/)[0].trim();
+  return first || null;
+}
+
+module.exports = { extractCoordsFromUrl, parseCourtCount, cell, pad2, normalizePhone, normalizeOwnerName };
